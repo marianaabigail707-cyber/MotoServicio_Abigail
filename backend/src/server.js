@@ -188,7 +188,12 @@ app.post("/api/pedidos", async (req, res) => {
       ]
     );
 
-    res.status(201).json(result.rows[0]);
+    const pedidoCreado = result.rows[0];
+    res.status(201).json({
+      ...pedidoCreado,
+      displayNameOrigen: pedidoCreado.direccion_origen || "Sin origen",
+      displayNameDestino: pedidoCreado.direccion_destino || "Sin destino",
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Error al crear el pedido" });

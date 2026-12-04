@@ -2,23 +2,74 @@ import { useState, type FormEvent } from "react";
 import { getCustomers } from "../../api/customers";
 import { useApi } from "../../Hooks/useApi";
 import { getCategories } from "../../api/categories";
+import { createOrder, type Order } from "../../api/orders";
 
-function Form() {
+type FormProps = {
+  onOrderCreated?: (order: Order) => void;
+  defaultRepartidorId?: number;
+};
+
+function Form({ onOrderCreated, defaultRepartidorId = 1 }: FormProps) {
   const clientes = useApi(getCustomers, []);
   const categorias = useApi(getCategories, []);
+
   const [referencia, setReferencia] = useState("");
   const [precio, setPrecio] = useState("");
-
   const [clienteId, setClienteId] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
 
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [submitSuccess, setSubmitSuccess] = useState("");
 
-    console.log("El clientes se llama: ", clienteId);
-    console.log("El tipo de su paquete es: ", categoriaId);
-    console.log("La referencia de su casa es:", referencia);
-    console.log("Se le va a cobrar: ", precio);
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setSubmitError("");
+    setSubmitSuccess("");
+
+    const clienteNum = Number(clienteId);
+    const categoriaNum = Number(categoriaId);
+    const precioNum = Number(precio);
+
+    if (
+      !Number.isInteger(clienteNum) ||
+      clienteNum <= 0 ||
+      !Number.isInteger(categoriaNum) ||
+      categoriaNum <= 0 ||
+      !referencia.trim() ||
+      Number.isNaN(precioNum) ||
+      precioNum < 0
+    ) {
+      setSubmitError(
+        "Completa cliente, categoría, destino y un precio válido (0 o mayor)."
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const created = await createOrder({
+        cliente_id: clienteNum,
+        categoria_id: categoriaNum,
+        repartidor_id: defaultRepartidorId,
+        direccion_destino: referencia.trim(),
+        precio: precioNum.toFixed(2),
+      });
+
+      setSubmitSuccess("Pedido guardado correctamente en la base de datos.");
+      setReferencia("");
+      setPrecio("");
+      setClienteId("");
+      setCategoriaId("");
+
+      onOrderCreated?.(created);
+    } catch {
+      setSubmitError(
+        "No se pudo guardar el pedido. Verifica la API y que existan el cliente, categoría, estado y repartidor en PostgreSQL."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -44,12 +95,20 @@ function Form() {
         </div>
       )}
 
+      {submitError && (
+        <div className="text-sm text-red-600 px-1">{submitError}</div>
+      )}
+
+      {submitSuccess && (
+        <div className="text-sm text-emerald-700 px-1">{submitSuccess}</div>
+      )}
+
       <form
         className="flex flex-col gap-3.5"
         id="orderForm"
         onSubmit={handleSubmit}
       >
-        {/* Nombre del Cliente  */}
+        {/* Nombre del Cliente */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-secondary">
             Nombre del Cliente
@@ -58,7 +117,7 @@ function Form() {
             <select
               value={clienteId}
               onChange={(t) => setClienteId(t.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-sm text-on-surface focus:outline-none focus:border-primary focus:bg-white trasition-all"
+              className="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-sm text-on-surface focus:outline-none focus:border-primary focus:bg-white transition-all"
               id="clientName"
               required
             >
@@ -82,6 +141,7 @@ function Form() {
             </button>
           </div>
         </div>
+
         {/* Tipo de Producto */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-secondary">
@@ -90,7 +150,7 @@ function Form() {
           <select
             value={categoriaId}
             onChange={(t) => setCategoriaId(t.target.value)}
-            className="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-sm text-on-surface focus:outline-none focus:border-primary focus:bg-white trasition-all"
+            className="w-full h-11 px-3.5 rounded-xl border border-border-subtle bg-surface text-sm text-on-surface focus:outline-none focus:border-primary focus:bg-white transition-all"
             id="productType"
             required
           >
@@ -104,6 +164,7 @@ function Form() {
             ))}
           </select>
         </div>
+
         {/* Referencia del Destino / Dirección */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-secondary">
@@ -119,6 +180,7 @@ function Form() {
             onChange={(r) => setReferencia(r.target.value)}
           />
         </div>
+
         {/* Costo del Servicio */}
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-secondary">
@@ -141,15 +203,19 @@ function Form() {
             />
           </div>
         </div>
+
         {/* Botón Directo y Sobrio */}
         <button
-          className="mt-1.5 w-full h-12 bg-primary hover:bg-primary-dark text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all shadow-sm"
+          className="mt-1.5 w-full h-12 bg-primary hover:bg-primary-dark disabled:opacity-60 text-white rounded-xl font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition-all shadow-sm"
+          disabled={submitting}
           type="submit"
         >
           <span className="material-symbols-outlined text-[18px]">
             navigation
           </span>
-          <span>Guardar Pedido / Trazar Ruta</span>
+          <span>
+            {submitting ? "Guardando..." : "Guardar Pedido / Trazar Ruta"}
+          </span>
         </button>
       </form>
     </section>
