@@ -23,7 +23,6 @@ app.use(
 
 app.use(express.json());
 
-// Campos permitidos para actualizar en PATCH /api/pedidos/:id
 const CAMPOS_PEDIDO_PERMITIDOS = [
   "categoria_id",
   "repartidor_id",
@@ -96,6 +95,8 @@ app.get("/api/pedidos", async (req, res) => {
           pedidos.distancia_km,
           pedidos.direccion_origen,
           pedidos.direccion_destino,
+          COALESCE(NULLIF(pedidos.direccion_origen, ''), 'Sin origen') AS "displayNameOrigen",
+          COALESCE(NULLIF(pedidos.direccion_destino, ''), 'Sin destino') AS "displayNameDestino",
           pedidos.origen_lat,
           pedidos.origen_lng
        FROM pedidos
@@ -194,7 +195,6 @@ app.post("/api/pedidos", async (req, res) => {
   }
 });
 
-// PATCH validando estrictamente qué campos se permiten modificar
 app.patch("/api/pedidos/:id", async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {

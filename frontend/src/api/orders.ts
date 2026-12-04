@@ -6,6 +6,7 @@ export type OrderReferences = {
   repartidor_id: number;
   estado_id: number;
 };
+
 // estructura Payload Frontend manda al Backend
 export type NewOrder = OrderReferences & {
   direccion_destino: string;
@@ -13,6 +14,8 @@ export type NewOrder = OrderReferences & {
   estado_id?: number;
   descripcion?: string;
   direccion_origen?: string;
+  displayNameOrigen?: string | null;
+  displayNameDestino?: string | null;
   origen_lat?: string;
   origen_lng?: string;
   destino_lat?: string;
@@ -20,6 +23,7 @@ export type NewOrder = OrderReferences & {
   distancia_km?: string;
   duracion_min?: string;
 };
+
 // estructura que Backend regresa al Frontend
 export type Order = OrderReferences & {
   id: number;
@@ -30,6 +34,8 @@ export type Order = OrderReferences & {
   estado_color: string;
   descripcion: string | null;
   direccion_origen: string | null;
+  displayNameOrigen?: string | null;
+  displayNameDestino?: string | null;
   origen_lat: string | null;
   origen_lng: string | null;
   direccion_destino: string;

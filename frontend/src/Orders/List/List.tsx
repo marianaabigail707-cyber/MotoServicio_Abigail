@@ -7,7 +7,9 @@ function List() {
   const { data: orders, error, loading } = useApi(getOrders, []);
 
   const safeOrders = Array.isArray(orders) ? orders : [];
-  const listEstatus: string[] = [...new Set(safeOrders.map((x) => x.estado).filter(Boolean))];
+  const listEstatus: string[] = [
+    ...new Set(safeOrders.map((x) => x.estado).filter(Boolean)),
+  ];
 
   const [estatus, setEstatus] = useState("");
 
@@ -47,30 +49,58 @@ function List() {
         <Loading />
       ) : (
         <div className="flex flex-col gap-2.5" id="orderList">
-          {filteredOrders.map((item) => (
-            <article
-              className="bg-surface-container-lowest rounded-xl p-4 border border-border-subtle shadow-sm flex flex-col gap-2"
-              key={item.id}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-on-surface">
-                  {item.cliente}
-                </span>
-                <span className="text-sm font-bold text-primary">
-                  ${Number(item.precio ?? 0).toFixed(2)}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-secondary">
-                <span className="px-2 py-0.5 rounded bg-surface-container-low text-on-surface font-medium">
-                  {item.categoria}
-                </span>
-                <span className="truncate">{item.direccion_destino}</span>
-              </div>
-              {item.descripcion && (
-                <p className="text-xs text-secondary">{item.descripcion}</p>
-              )}
-            </article>
-          ))}
+          {filteredOrders.map((item) => {
+            const origen =
+              item.displayNameOrigen || item.direccion_origen || "Sin origen";
+            const destino =
+              item.displayNameDestino || item.direccion_destino || "Sin destino";
+
+            return (
+              <article
+                className="bg-surface-container-lowest rounded-xl p-4 border border-border-subtle shadow-sm flex flex-col gap-2"
+                key={item.id}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-on-surface">
+                    {item.cliente}
+                  </span>
+                  <span className="text-sm font-bold text-primary">
+                    ${Number(item.precio ?? 0).toFixed(2)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 text-xs text-secondary">
+                  <span className="px-2 py-0.5 rounded bg-surface-container-low text-on-surface font-medium">
+                    {item.categoria}
+                  </span>
+                  {item.estado && (
+                    <span className="px-2 py-0.5 rounded bg-surface-container-low text-secondary font-medium">
+                      {item.estado}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-1 text-xs text-secondary">
+                  <span className="truncate">
+                    <strong className="text-on-surface font-semibold">
+                      Origen:
+                    </strong>{" "}
+                    {origen}
+                  </span>
+                  <span className="truncate">
+                    <strong className="text-on-surface font-semibold">
+                      Destino:
+                    </strong>{" "}
+                    {destino}
+                  </span>
+                </div>
+
+                {item.descripcion && (
+                  <p className="text-xs text-secondary">{item.descripcion}</p>
+                )}
+              </article>
+            );
+          })}
         </div>
       )}
     </section>
